@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mortgage Calculator | US Home Loan Calculator</title>
+  <meta name="description" content="Estimate your monthly mortgage payment with our free US home loan calculator. Includes property tax by state.">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            stripe: {
+              purple: '#635BFF',
+              'purple-hover': '#5851E9',
+              dark: '#0A2540',
+              slate: '#697386',
+              'slate-light': '#8898AA',
+              border: '#E6EBF1',
+              bg: '#F6F9FC',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+    .gradient-border { background: linear-gradient(135deg, #635BFF 0%, #0A2540 100%); }
+  </style>
+</head>
+<body class="bg-stripe-bg min-h-screen font-sans antialiased text-stripe-dark">
+  <div class="max-w-2xl mx-auto px-4 py-12 sm:py-16">
+    <!-- Header -->
+    <header class="text-center mb-12">
+      <h1 id="pageTitle" class="text-3xl sm:text-4xl font-bold text-stripe-dark mb-2">Mortgage Calculator</h1>
+      <p id="pageSubtitle" class="text-stripe-slate">Estimate your monthly payment for a US home loan</p>
+    </header>
+
+    <!-- Main Card -->
+    <main class="bg-white rounded-xl shadow-sm border border-stripe-border overflow-hidden">
+      <div class="p-6 sm:p-8">
+        <!-- Input Section -->
+        <div class="space-y-6">
+          <!-- Home Price -->
+          <div>
+            <label class="block text-sm font-medium text-stripe-dark mb-2">Home Price</label>
+            <div class="relative">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-stripe-slate">$</span>
+              <input type="number" id="homePrice" value="450000" min="10000" step="1000"
+                class="w-full pl-8 pr-4 py-3 rounded-lg border border-stripe-border focus:ring-2 focus:ring-stripe-purple focus:border-transparent outline-none transition-all text-stripe-dark">
+            </div>
+          </div>
+
+          <!-- Down Payment -->
+          <div>
+            <label class="block text-sm font-medium text-stripe-dark mb-2">Down Payment</label>
+            <div class="flex gap-3 mb-2">
+              <div class="relative flex-1">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-stripe-slate">$</span>
+                <input type="number" id="downPayment" value="90000" min="0" step="1000"
+                  class="w-full pl-8 pr-4 py-3 rounded-lg border border-stripe-border focus:ring-2 focus:ring-stripe-purple focus:border-transparent outline-none transition-all text-stripe-dark">
+              </div>
+              <div class="relative w-24">
+                <input type="number" id="downPaymentPct" value="20" min="0" max="100" step="0.5"
+                  class="w-full pr-8 pl-4 py-3 rounded-lg border border-stripe-border focus:ring-2 focus:ring-stripe-purple focus:border-transparent outline-none transition-all text-stripe-dark text-right">
+                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-stripe-slate">%</span>
+              </div>
+            </div>
+            <p class="text-xs text-stripe-slate">Loan amount: $<span id="loanAmountDisplay">360,000</span></p>
+          </div>
+
+          <!-- Interest Rate & Loan Term -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+              <label class="block text-sm font-medium text-stripe-dark mb-2">Interest Rate</label>
+              <div class="relative">
+                <input type="number" id="interestRate" value="6.5" min="0.1" max="30" step="0.125"
+                  class="w-full pr-8 pl-4 py-3 rounded-lg border border-stripe-border focus:ring-2 focus:ring-stripe-purple focus:border-transparent outline-none transition-all text-stripe-dark">
+                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-stripe-slate">%</span>
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-stripe-dark mb-2">Loan Term</label>
+              <select id="loanTerm"
+                class="w-full px-4 py-3 rounded-lg border border-stripe-border focus:ring-2 focus:ring-stripe-purple focus:border-transparent outline-none transition-all text-stripe-dark bg-white">
+                <option value="15">15 years</option>
+                <option value="20">20 years</option>
+                <option value="30" selected>30 years</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Property Tax (State) -->
+          <div>
+            <label class="block text-sm font-medium text-stripe-dark mb-2">Property Tax (State)</label>
+            <select id="state"
+              class="w-full px-4 py-3 rounded-lg border border-stripe-border focus:ring-2 focus:ring-stripe-purple focus:border-transparent outline-none transition-all text-stripe-dark bg-white">
+              <!-- Populated by JS -->
+            </select>
+            <p class="text-xs text-stripe-slate mt-2">Effective rate: <span id="propertyTaxRateDisplay">0.91%</span> of home value</p>
+          </div>
+        </div>
+
+        <!-- Share Button -->
+        <div class="mt-8">
+          <button id="shareBtn"
+            class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-lg border border-stripe-border hover:bg-stripe-bg transition-colors text-stripe-dark font-medium">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
+            </svg>
+            Share Calculation
+          </button>
+          <p id="shareFeedback" class="text-xs text-stripe-slate mt-2 text-center hidden"></p>
+        </div>
+      </div>
+
+      <!-- Results Section -->
+      <div class="gradient-border p-px">
+        <div class="bg-white rounded-b-xl p-6 sm:p-8 -m-px">
+          <h2 class="text-sm font-semibold text-stripe-slate uppercase tracking-wider mb-4">Monthly Payment Breakdown</h2>
+          <div class="space-y-4">
+            <div class="flex justify-between items-center py-2">
+              <span class="text-stripe-slate">Principal & Interest</span>
+              <span id="piPayment" class="text-xl font-semibold text-stripe-dark">$2,275</span>
+            </div>
+            <div class="flex justify-between items-center py-2">
+              <span class="text-stripe-slate">Property Tax</span>
+              <span id="taxPayment" class="text-xl font-semibold text-stripe-dark">$341</span>
+            </div>
+            <hr class="border-stripe-border">
+            <div class="flex justify-between items-center py-2">
+              <span class="font-medium text-stripe-dark">Total Monthly Payment</span>
+              <span id="totalPayment" class="text-2xl font-bold text-stripe-purple">$2,616</span>
+            </div>
+          </div>
+          <div class="mt-6 pt-6 border-t border-stripe-border">
+            <p class="text-xs text-stripe-slate">Total interest over loan term: <span id="totalInterest" class="font-medium text-stripe-dark">$459,279</span></p>
+            <p class="text-xs text-stripe-slate mt-1">Total amount paid: <span id="totalPaid" class="font-medium text-stripe-dark">$819,279</span></p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <p class="text-center text-stripe-slate text-xs mt-8">Rates are estimates. Consult a lender for accurate quotes.</p>
+
+    <!-- State-Specific Advice (Content Template for SEO) -->
+    <section id="stateAdviceSection" class="mt-10 hidden">
+      <div class="bg-white rounded-xl border border-stripe-border p-6 sm:p-8">
+        <h2 class="text-lg font-semibold text-stripe-dark mb-3">Mortgage & Housing Insights for <span id="stateAdviceName">Your State</span></h2>
+        <p id="stateAdviceText" class="text-stripe-slate text-sm leading-relaxed"></p>
+      </div>
+    </section>
+
+    <!-- CTA: Affiliate Link Placeholder -->
+    <section id="ctaSection" class="mt-6 hidden">
+      <div class="rounded-xl border-2 border-stripe-purple bg-stripe-purple/5 p-6 sm:p-8 text-center">
+        <h3 class="text-lg font-semibold text-stripe-dark mb-2">Looking for the best rates in <span id="ctaStateName">your state</span>?</h3>
+        <p class="text-stripe-slate text-sm mb-4">Compare lenders and find competitive mortgage offers.</p>
+        <a id="ctaAffiliateLink" href="#" class="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-stripe-purple text-white font-medium hover:bg-stripe-purple-hover transition-colors">
+          Compare Rates
+        </a>
+      </div>
+    </section>
+
+    <!-- Nearby States (Programmatic SEO) -->
+    <section id="nearbyStates" class="mt-12 pt-8 border-t border-stripe-border hidden">
+      <h2 class="text-sm font-semibold text-stripe-slate uppercase tracking-wider mb-4 text-center">Mortgage Calculators by State</h2>
+      <p class="text-stripe-slate text-sm text-center mb-4">Compare rates in neighboring states</p>
+      <div id="nearbyStatesLinks" class="flex flex-wrap justify-center gap-3"></div>
+    </section>
+  </div>
+
+  <script>
+    // Property tax rates by state (% of home value) - Average effective rates
+    const PROPERTY_TAX_BY_STATE = {
+      "AL": 0.33, "AK": 1.04, "AZ": 0.72, "AR": 0.52, "CA": 0.74, "CO": 0.60, "CT": 1.63,
+      "DE": 0.43, "FL": 0.97, "GA": 0.83, "HI": 0.26, "ID": 0.69, "IL": 1.73, "IN": 0.85,
+      "IA": 1.29, "KS": 1.29, "KY": 0.72, "LA": 0.18, "ME": 1.09, "MD": 0.87, "MA": 1.04,
+      "MI": 1.62, "MN": 1.05, "MS": 0.52, "MO": 0.91, "MT": 0.83, "NE": 1.76, "NV": 0.84,
+      "NH": 1.86, "NJ": 1.89, "NM": 0.55, "NY": 1.23, "NC": 0.78, "ND": 1.42, "OH": 1.36,
+      "OK": 0.74, "OR": 0.87, "PA": 1.35, "RI": 1.35, "SC": 0.50, "SD": 1.28, "TN": 0.68,
+      "TX": 1.81, "UT": 0.60, "VT": 1.59, "VA": 0.74, "WA": 0.92, "WV": 0.49, "WI": 1.76, "WY": 0.58
+    };
+
+    const STATE_NAMES = {
+      "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas", "CA": "California",
+      "CO": "Colorado", "CT": "Connecticut", "DE": "Delaware", "FL": "Florida", "GA": "Georgia",
+      "HI": "Hawaii", "ID": "Idaho", "IL": "Illinois", "IN": "Indiana", "IA": "Iowa",
+      "KS": "Kansas", "KY": "Kentucky", "LA": "Louisiana", "ME": "Maine", "MD": "Maryland",
+      "MA": "Massachusetts", "MI": "Michigan", "MN": "Minnesota", "MS": "Mississippi", "MO": "Missouri",
+      "MT": "Montana", "NE": "Nebraska", "NV": "Nevada", "NH": "New Hampshire", "NJ": "New Jersey",
+      "NM": "New Mexico", "NY": "New York", "NC": "North Carolina", "ND": "North Dakota",
+      "OH": "Ohio", "OK": "Oklahoma", "OR": "Oregon", "PA": "Pennsylvania", "RI": "Rhode Island",
+      "SC": "South Carolina", "SD": "South Dakota", "TN": "Tennessee", "TX": "Texas",
+      "UT": "Utah", "VT": "Vermont", "VA": "Virginia", "WA": "Washington", "WV": "West Virginia",
+      "WI": "Wisconsin", "WY": "Wyoming"
+    };
+
+    // State name to code (for URL param ?state=California)
+    const STATE_NAME_TO_CODE = Object.fromEntries(
+      Object.entries(STATE_NAMES).map(([code, name]) => [name.toLowerCase(), code])
+    );
+
+    // Geographically adjacent / nearby states for internal linking
+    const NEARBY_STATES = {
+      "AL": ["FL", "GA", "MS", "TN"], "AK": ["WA", "OR"], "AZ": ["CA", "CO", "NM", "NV", "UT"],
+      "AR": ["LA", "MO", "MS", "OK", "TN", "TX"], "CA": ["AZ", "NV", "OR"], "CO": ["AZ", "KS", "NE", "NM", "OK", "UT", "WY"],
+      "CT": ["MA", "NY", "RI"], "DE": ["MD", "NJ", "PA"], "FL": ["AL", "GA"], "GA": ["AL", "FL", "NC", "SC", "TN"],
+      "HI": ["CA", "WA"], "ID": ["MT", "NV", "OR", "UT", "WA", "WY"], "IL": ["IN", "IA", "KY", "MO", "WI"],
+      "IN": ["IL", "KY", "MI", "OH"], "IA": ["IL", "MN", "MO", "NE", "SD", "WI"], "KS": ["CO", "MO", "NE", "OK"],
+      "KY": ["IL", "IN", "MO", "OH", "TN", "VA", "WV"], "LA": ["AR", "MS", "TX"], "ME": ["NH"],
+      "MD": ["DE", "PA", "VA", "WV"], "MA": ["CT", "NH", "NY", "RI", "VT"], "MI": ["IL", "IN", "MN", "OH", "WI"],
+      "MN": ["IA", "ND", "SD", "WI"], "MS": ["AL", "AR", "LA", "TN"], "MO": ["AR", "IA", "IL", "KS", "KY", "NE", "OK", "TN"],
+      "MT": ["ID", "ND", "SD", "WY"], "NE": ["CO", "IA", "KS", "MO", "SD", "WY"], "NV": ["AZ", "CA", "ID", "OR", "UT"],
+      "NH": ["MA", "ME", "VT"], "NJ": ["DE", "NY", "PA"], "NM": ["AZ", "CO", "OK", "TX", "UT"],
+      "NY": ["CT", "MA", "NJ", "PA", "VT"], "NC": ["GA", "SC", "TN", "VA"], "ND": ["MN", "MT", "SD"],
+      "OH": ["IN", "KY", "MI", "PA", "WV"], "OK": ["AR", "CO", "KS", "MO", "NM", "TX"],
+      "OR": ["CA", "ID", "NV", "WA"], "PA": ["DE", "MD", "NJ", "NY", "OH", "WV"], "RI": ["CT", "MA"],
+      "SC": ["GA", "NC"], "SD": ["IA", "MN", "MT", "NE", "ND", "WY"], "TN": ["AL", "AR", "GA", "KY", "MS", "MO", "NC", "VA"],
+      "TX": ["AR", "LA", "NM", "OK"], "UT": ["AZ", "CO", "ID", "NV", "NM", "WY"], "VT": ["MA", "NH", "NY"],
+      "VA": ["KY", "MD", "NC", "TN", "WV"], "WA": ["ID", "OR"], "WV": ["KY", "MD", "OH", "PA", "VA"],
+      "WI": ["IA", "IL", "MI", "MN"], "WY": ["CO", "ID", "MT", "NE", "SD", "UT"]
+    };
+
+    function resolveStateParam(param) {
+      if (!param || typeof param !== 'string') return null;
+      const val = param.trim();
+      if (PROPERTY_TAX_BY_STATE[val]) return val; // Already a code (e.g. NY, CA)
+      const code = STATE_NAME_TO_CODE[val.toLowerCase()];
+      return code || null;
+    }
+
+    function updateSeoContent(stateCode) {
+      const stateName = STATE_NAMES[stateCode];
+      const taxRate = PROPERTY_TAX_BY_STATE[stateCode];
+      document.getElementById('pageTitle').textContent = `Mortgage Calculator for ${stateName}`;
+      document.getElementById('pageSubtitle').textContent = `Estimate your monthly payment with ${stateName} property tax rates (${taxRate}% effective rate)`;
+      document.querySelector('title').textContent = `Mortgage Calculator for ${stateName} | ${stateName} Property Tax`;
+      const metaDesc = document.querySelector('meta[name="description"]');
+      if (metaDesc) metaDesc.content = `Calculate your mortgage in ${stateName}. Property tax rate: ${taxRate}%. Estimate monthly P&I, property taxes, and total payment.`;
+    }
+
+    function renderNearbyStates(stateCode) {
+      const nearby = NEARBY_STATES[stateCode];
+      if (!nearby || nearby.length === 0) return;
+      const section = document.getElementById('nearbyStates');
+      const container = document.getElementById('nearbyStatesLinks');
+      container.innerHTML = '';
+      const baseUrl = `${window.location.origin}${window.location.pathname}`;
+      nearby.forEach(code => {
+        const a = document.createElement('a');
+        a.href = `${baseUrl}?state=${encodeURIComponent(STATE_NAMES[code])}`;
+        a.textContent = STATE_NAMES[code];
+        a.className = 'inline-flex items-center px-4 py-2 rounded-lg bg-white border border-stripe-border hover:border-stripe-purple hover:text-stripe-purple transition-colors text-sm font-medium text-stripe-dark';
+        container.appendChild(a);
+      });
+      section.classList.remove('hidden');
+    }
+
+    // State-specific advice for Content Template / SEO keyword density
+    function getStateSpecificAdvice(stateCode) {
+      const advice = {
+        AL: "Alabama offers some of the lowest property taxes in the nation, along with a homestead exemption that can reduce your taxable value. The state's low cost of living makes homeownership more accessible, but consider flood insurance in coastal and river areas.",
+        AK: "Alaska has no state income or sales tax, but property taxes vary significantly by municipality. Remote and rural areas may have different appraisal methods. The Permanent Fund Dividend doesn't affect mortgage eligibility but can help with down payments.",
+        AZ: "Arizona has no state tax on Social Security and is a popular retirement destination. Property taxes are moderate, but HOA fees are common in planned communities. Desert landscaping and cooling costs can impact total housing expenses.",
+        AR: "Arkansas boasts a low cost of living and among the nation's lowest property tax rates. Homestead exemptions and senior citizen tax credits can further reduce your burden. Consider tornado and flood coverage in certain regions.",
+        CA: "California features a high cost of living and specific housing regulations. Prop 13 caps property tax increases at 2% annually and limits reassessments until sale—this significantly affects long-term costs. Expect higher down payment requirements in competitive markets.",
+        CO: "Colorado's hot housing market and high demand mean competitive bidding. Property taxes are moderate, and escrow requirements are standard. Mountain and high-altitude properties may have unique insurance and maintenance considerations.",
+        CT: "Connecticut has among the highest property taxes in the U.S. Estate tax considerations may affect inheritance planning. The state offers a circuit breaker credit for seniors and disabled homeowners.",
+        DE: "Delaware has no sales tax and relatively low property taxes. The state is popular for retirees and businesses. Senior citizens may qualify for additional property tax credits.",
+        FL: "Florida has no state income tax and offers a generous homestead exemption that caps annual assessment increases at 3%. Hurricane and flood insurance are essential in most coastal and low-lying areas—factor these into your budget.",
+        GA: "Georgia offers a homestead exemption that can significantly reduce your taxable value. The state has a moderate cost of living and growing metro areas. Consider the impact of HOA fees in suburban developments.",
+        HI: "Hawaii has the nation's lowest effective property tax rate but the highest cost of living. Understand the difference between fee simple and leasehold ownership—leasehold properties can have substantial land lease payments.",
+        ID: "Idaho has seen rapid population growth and rising home prices. Property taxes remain relatively low, and there is no state inheritance tax. In-migration has increased competition in popular areas.",
+        IL: "Illinois has among the highest property taxes in the nation, largely driven by pension obligations. Chicago and collar counties see especially high rates. Research local tax levies before buying.",
+        IN: "Indiana has property tax caps that limit bills to 1% of assessed value for homesteads. The state offers a homeowner's exemption and a supplemental homestead deduction.",
+        IA: "Iowa's property tax system treats agricultural land differently from residential. Homestead and military service credits can reduce your bill. Rural areas may have different assessment cycles.",
+        KS: "Kansas has moderate property taxes with notable variation between rural and urban areas. Agricultural land is assessed differently. The state offers a homestead refund for low-income seniors.",
+        KY: "Kentucky has no intangible tax on mortgage debt. Homestead exemptions are available for seniors and disabled residents. Property taxes are moderate compared to neighboring states.",
+        LA: "Louisiana has among the nation's lowest property taxes and a strong homestead exemption. Hurricane and flood insurance are critical—many areas require NFIP coverage. The St. Charles Parish homestead exemption is particularly generous.",
+        ME: "Maine has a significant share of seasonal and vacation properties. Homestead exemptions apply to primary residences. Consider winterization and heating costs in your housing budget.",
+        MD: "Maryland has transfer and recordation taxes that vary by county—factor these into closing costs. Proximity to Washington D.C. drives demand in the D.C. metro area. Homestead tax credits cap assessment increases.",
+        MA: "Massachusetts has a high cost of living and Proposition 2½ limits how much cities and towns can raise property taxes. First-time buyer programs and down payment assistance may be available. Consider oil heat vs. gas in older homes.",
+        MI: "Michigan revamped its property tax system with Proposal A, which caps taxable value increases. Waterfront and Great Lakes properties often command premiums. Detroit offers incentives for certain buyers.",
+        MN: "Minnesota offers a homestead exclusion that reduces taxable value for primary residences. There is no mortgage recording tax. Cold climate considerations include heating costs and roof load ratings.",
+        MS: "Mississippi has one of the lowest costs of living in the U.S. and low property taxes. Homestead exemptions are available. Flood insurance may be required in the Delta and coastal regions.",
+        MO: "Missouri's Hancock Amendment limits how much property taxes can rise. The state has moderate property tax rates. St. Louis and Kansas City have distinct market dynamics.",
+        MT: "Montana has no sales tax and a growing housing market driven by remote workers. Property taxes are moderate. Rural and recreational properties may have different zoning and access considerations.",
+        NE: "Nebraska relies heavily on property taxes to fund schools—rates are among the highest in the region. Agricultural land valuation differs from residential. The state offers a homestead exemption.",
+        NV: "Nevada has no state income tax, but the Las Vegas and Reno markets can be volatile. Property taxes are relatively low. HOA fees are common in planned communities. Consider escrow for tax and insurance.",
+        NH: "New Hampshire has no broad-based income or sales tax and relies heavily on property taxes—rates are among the highest in the nation. Second homes and vacation properties are common. Research local rates, which vary by town.",
+        NJ: "New Jersey has the highest effective property tax rate in the nation. Homestead rebates and senior freezes can provide relief. Factor property taxes heavily into your monthly payment—they often rival or exceed P&I.",
+        NM: "New Mexico has low property taxes and a unique cultural landscape. Acequia (water ditch) rights can affect rural and historic properties. Some areas have limited water availability—verify before buying.",
+        NY: "New York has high property taxes, especially in the NYC metro and Long Island. Understand co-op vs. condo financing differences in New York City. Upstate markets offer more affordability with different tax structures.",
+        NC: "North Carolina has a growing housing market and moderate property taxes. Homestead exclusion and circuit breaker programs help seniors. The Charlotte and Raleigh metros are among the fastest-growing in the nation.",
+        ND: "North Dakota's oil boom has created boom-and-bust cycles in western counties. Agricultural land is assessed differently. Property taxes fund schools and local services—rates vary by location.",
+        OH: "Ohio's HB 920 reduction factors can affect how property taxes change over time. Agricultural land may be valued under CAUV (Current Agricultural Use Value). Homestead exemptions are available for seniors and disabled residents.",
+        OK: "Oklahoma has a low cost of living and moderate property taxes. Tornado and severe weather insurance are important considerations. The energy sector influences employment and housing demand in certain regions.",
+        OR: "Oregon has no sales tax. Measure 5 and Measure 50 cap property tax rates and limit assessment increases. Portland's urban growth boundary affects supply. First-time buyer programs may be available.",
+        PA: "Pennsylvania has no inheritance tax on lineal descendants (spouses, children, etc.) as of 2023. Property taxes vary widely by school district. The Philadelphia and Pittsburgh metros have distinct market dynamics.",
+        RI: "Rhode Island has high property taxes and a significant share of coastal and waterfront property. Consider flood and hurricane insurance. The state offers a homestead exemption and senior tax freeze.",
+        SC: "South Carolina offers a homestead exemption and has a moderate cost of living. Coastal markets from Charleston to Myrtle Beach have grown significantly. Hurricane and flood insurance are important in coastal areas.",
+        SD: "South Dakota has no state income tax and a low cost of living. Property taxes are moderate. Rural and agricultural properties are assessed differently. The Black Hills and Sioux Falls have distinct markets.",
+        TN: "Tennessee has no state income tax and a growing housing market, especially in Nashville. Property taxes are moderate. The state is attracting businesses and retirees—plan for potential appreciation.",
+        TX: "Texas has no state income tax but among the highest property taxes in the nation. School district taxes often make up the bulk of your bill. Homestead exemptions and over-65/senior exemptions can provide relief—apply with your county.",
+        UT: "Utah has one of the nation's fastest-growing populations and housing demand. Property taxes are moderate. Family-oriented markets and outdoor recreation drive demand. Water availability can be a consideration in some areas.",
+        VT: "Vermont has high property taxes and a significant share of second homes and vacation properties. The state offers a homestead declaration and income-sensitive education property tax adjustment.",
+        VA: "Virginia's housing markets are highly diverse—from D.C. suburbs to rural Appalachia. Property taxes vary by locality. Recordation taxes apply at settlement. No statewide homestead exemption, but localities may offer relief.",
+        WA: "Washington has no state income tax. The Seattle metro has been one of the nation's hottest markets. Property taxes are moderate. Consider earthquake insurance in certain regions.",
+        WV: "West Virginia has a low cost of living and among the lowest property taxes. The state has experienced population decline in some areas. Homestead exemptions are available for seniors and disabled residents.",
+        WI: "Wisconsin offers a homestead credit and has moderate property taxes. Manufacturing heritage affects employment in certain regions. Lakefront and recreational properties command premiums.",
+        WY: "Wyoming has no state income tax and benefits from mineral wealth. Property taxes are relatively low. Sparse population means limited inventory in many areas. Consider winter and remote access for rural properties."
+      };
+      return advice[stateCode] || `When buying a home, consider local property tax rates, insurance requirements, and any state-specific programs that may affect your mortgage and ownership costs.`;
+    }
+
+    // Affiliate link placeholder - replace with your actual affiliate URL
+    // Use {STATE_CODE} for state abbreviation (e.g. TX, CA) and {STATE_NAME} for full name
+    const AFFILIATE_LINK_TEMPLATE = "#"; // e.g. "https://partners.example.com/rates?state={STATE_CODE}&ref=aff123"
+
+    function renderStateContent(stateCode) {
+      const stateName = STATE_NAMES[stateCode];
+      const adviceSection = document.getElementById('stateAdviceSection');
+      const ctaSection = document.getElementById('ctaSection');
+      if (!stateName || !adviceSection || !ctaSection) return;
+
+      document.getElementById('stateAdviceName').textContent = stateName;
+      document.getElementById('stateAdviceText').textContent = getStateSpecificAdvice(stateCode);
+      document.getElementById('ctaStateName').textContent = stateName;
+
+      const affiliateUrl = AFFILIATE_LINK_TEMPLATE.replace('{STATE_CODE}', stateCode).replace('{STATE_NAME}', encodeURIComponent(stateName));
+      const ctaLink = document.getElementById('ctaAffiliateLink');
+      ctaLink.href = affiliateUrl;
+      ctaLink.setAttribute('target', '_blank');
+      ctaLink.setAttribute('rel', 'noopener noreferrer');
+
+      adviceSection.classList.remove('hidden');
+      ctaSection.classList.remove('hidden');
+    }
+
+    function hideStateContent() {
+      document.getElementById('stateAdviceSection').classList.add('hidden');
+      document.getElementById('ctaSection').classList.add('hidden');
+    }
+
+    // Populate state dropdown
+    const stateSelect = document.getElementById('state');
+    Object.entries(STATE_NAMES).sort((a, b) => a[1].localeCompare(b[1])).forEach(([code, name]) => {
+      const opt = document.createElement('option');
+      opt.value = code;
+      opt.textContent = `${name} (${PROPERTY_TAX_BY_STATE[code]}%)`;
+      if (code === 'FL') opt.selected = true;
+      stateSelect.appendChild(opt);
+    });
+
+    // Elements
+    const homePriceEl = document.getElementById('homePrice');
+    const downPaymentEl = document.getElementById('downPayment');
+    const downPaymentPctEl = document.getElementById('downPaymentPct');
+    const interestRateEl = document.getElementById('interestRate');
+    const loanTermEl = document.getElementById('loanTerm');
+    const stateEl = document.getElementById('state');
+
+    function formatCurrency(n) {
+      return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
+    }
+
+    function getLoanAmount() {
+      const price = parseFloat(homePriceEl.value) || 0;
+      const down = parseFloat(downPaymentEl.value) || 0;
+      return Math.max(0, price - down);
+    }
+
+    function syncDownPayment() {
+      const price = parseFloat(homePriceEl.value) || 0;
+      let down = parseFloat(downPaymentEl.value) || 0;
+      if (down > price) downPaymentEl.value = down = price;
+      if (price > 0) {
+        const pct = (down / price * 100).toFixed(1);
+        downPaymentPctEl.value = pct;
+      }
+    }
+
+    function syncDownPaymentFromPct() {
+      const price = parseFloat(homePriceEl.value) || 0;
+      const pct = Math.min(100, Math.max(0, parseFloat(downPaymentPctEl.value) || 0));
+      downPaymentEl.value = Math.round(price * (pct / 100));
+    }
+
+    downPaymentEl.addEventListener('input', () => { syncDownPayment(); calculate(); });
+    downPaymentPctEl.addEventListener('input', () => { syncDownPaymentFromPct(); calculate(); });
+
+    function calculate() {
+      const price = parseFloat(homePriceEl.value) || 0;
+      const loanAmount = getLoanAmount();
+      const annualRate = (parseFloat(interestRateEl.value) || 0) / 100;
+      const months = parseInt(loanTermEl.value) || 30;
+      const stateCode = stateEl.value;
+      const propertyTaxRate = (PROPERTY_TAX_BY_STATE[stateCode] || 0) / 100;
+
+      // Loan amount display
+      document.getElementById('loanAmountDisplay').textContent = loanAmount.toLocaleString('en-US', { maximumFractionDigits: 0 });
+      document.getElementById('propertyTaxRateDisplay').textContent = (propertyTaxRate * 100).toFixed(2) + '%';
+
+      if (loanAmount <= 0) {
+        document.getElementById('piPayment').textContent = '$0';
+        document.getElementById('taxPayment').textContent = '$0';
+        document.getElementById('totalPayment').textContent = '$0';
+        document.getElementById('totalInterest').textContent = '$0';
+        document.getElementById('totalPaid').textContent = '$0';
+        return;
+      }
+
+      // P&I: M = P * [r(1+r)^n] / [(1+r)^n - 1]
+      const monthlyRate = annualRate / 12;
+      const n = months * 12;
+      let piPayment = 0;
+      if (monthlyRate > 0) {
+        piPayment = loanAmount * (monthlyRate * Math.pow(1 + monthlyRate, n)) / (Math.pow(1 + monthlyRate, n) - 1);
+      } else {
+        piPayment = loanAmount / n;
+      }
+
+      // Property tax (annual / 12)
+      const annualTax = price * propertyTaxRate;
+      const taxPayment = annualTax / 12;
+
+      // Totals
+      const totalPiPaid = piPayment * n;
+      const totalInterest = totalPiPaid - loanAmount;
+      const totalPaid = totalPiPaid + (annualTax * months);
+
+      document.getElementById('piPayment').textContent = formatCurrency(piPayment);
+      document.getElementById('taxPayment').textContent = formatCurrency(taxPayment);
+      document.getElementById('totalPayment').textContent = formatCurrency(piPayment + taxPayment);
+      document.getElementById('totalInterest').textContent = formatCurrency(totalInterest);
+      document.getElementById('totalPaid').textContent = formatCurrency(totalPaid);
+    }
+
+    homePriceEl.addEventListener('input', () => { syncDownPayment(); calculate(); });
+    interestRateEl.addEventListener('input', calculate);
+    loanTermEl.addEventListener('change', calculate);
+    stateEl.addEventListener('change', () => {
+      calculate();
+      const code = stateEl.value;
+      updateSeoContent(code);
+      renderNearbyStates(code);
+      renderStateContent(code);
+    });
+
+    // Share: build URL with params (use state name for SEO-friendly URLs)
+    function buildShareUrl() {
+      const params = new URLSearchParams({
+        price: homePriceEl.value,
+        down: downPaymentEl.value,
+        rate: interestRateEl.value,
+        term: loanTermEl.value,
+        state: STATE_NAMES[stateEl.value]
+      });
+      return `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+    }
+
+    document.getElementById('shareBtn').addEventListener('click', async () => {
+      const url = buildShareUrl();
+      const feedback = document.getElementById('shareFeedback');
+      try {
+        if (navigator.share) {
+          await navigator.share({
+            title: 'Mortgage Calculator',
+            text: 'Check out my mortgage calculation',
+            url
+          });
+          feedback.textContent = 'Shared successfully!';
+          feedback.classList.remove('hidden', 'text-red-500');
+          feedback.classList.add('text-green-600');
+        } else {
+          await navigator.clipboard.writeText(url);
+          feedback.textContent = 'Link copied to clipboard!';
+          feedback.classList.remove('hidden', 'text-red-500');
+          feedback.classList.add('text-green-600');
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          await navigator.clipboard.writeText(url).catch(() => {});
+          feedback.textContent = 'Link copied to clipboard!';
+          feedback.classList.remove('hidden', 'text-red-500');
+          feedback.classList.add('text-green-600');
+        }
+      }
+      setTimeout(() => feedback.classList.add('hidden'), 3000);
+    });
+
+    // Load from URL params (Programmatic SEO: ?state=California or ?state=CA)
+    function loadFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('price')) homePriceEl.value = params.get('price');
+      if (params.has('down')) downPaymentEl.value = params.get('down');
+      if (params.has('rate')) interestRateEl.value = params.get('rate');
+      if (params.has('term')) loanTermEl.value = params.get('term');
+
+      const stateParam = params.get('state');
+      const resolvedState = resolveStateParam(stateParam);
+      if (resolvedState) {
+        stateEl.value = resolvedState;
+        updateSeoContent(resolvedState);
+        renderNearbyStates(resolvedState);
+      }
+
+      renderStateContent(stateEl.value);
+
+      syncDownPayment();
+      calculate();
+    }
+
+    loadFromUrl();
+    calculate();
+  </script>
+</body>
+</html>
